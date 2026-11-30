@@ -131,13 +131,23 @@ static inline void cpu_install_idmap(void)
 }
 
 /*
+ * Declare idmap_cpu_replace_ttbr1() as an opaque object here. Taking the
+ * address of a function-typed declaration makes Clang emit a weak
+ * __kcfi_typeid_idmap_cpu_replace_ttbr1 in every translation unit that
+ * instantiates this inline helper. Full LTO merges those duplicate weak
+ * absolute symbols and drops them, leaving the reference emitted by
+ * SYM_TYPED_FUNC_START() in proc.S unresolved. The single type ID is
+ * emitted from arch/arm64/mm/idmap_cfi.c instead.
+ */
+typedef void (ttbr_replace_func)(phys_addr_t);
+extern char idmap_cpu_replace_ttbr1[];
+
+/*
  * Atomically replaces the active TTBR1_EL1 PGD with a new VA-compatible PGD,
  * avoiding the possibility of conflicting TLB entries being allocated.
  */
 static inline void cpu_replace_ttbr1(pgd_t *pgdp)
 {
-	typedef void (ttbr_replace_func)(phys_addr_t);
-	extern ttbr_replace_func idmap_cpu_replace_ttbr1;
 	ttbr_replace_func *replace_phys;
 
 	/* phys_to_ttbr() zeros lower 2 bits of ttbr with 52-bit PA */
