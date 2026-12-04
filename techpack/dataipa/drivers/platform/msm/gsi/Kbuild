@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
+# Resolve trace headers from the real source directory so O= builds and
+# builds from another tree do not depend on a fixed relative path.
+TECHPACK_TRACE_DIR := $(if $(filter /%,$(src)),$(src),$(abspath $(srctree)/$(src)))
+ccflags-y += -DTRACE_INCLUDE_PATH=$(TECHPACK_TRACE_DIR)
+
 obj-$(CONFIG_GSI) += gsim.o
 
 gsim-objs := gsi.o gsihal/gsihal.o gsihal/gsihal_reg.o

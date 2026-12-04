@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
+# ipa_trace.h lives in ipa_v3/, not in this directory.
+TECHPACK_TRACE_DIR := $(if $(filter /%,$(src)),$(src),$(abspath $(srctree)/$(src)))
+ccflags-y += -DTRACE_INCLUDE_PATH=$(TECHPACK_TRACE_DIR)/ipa_v3
+
 ipam-y += \
 	ipa_rm.o ipa_rm_dependency_graph.o ipa_rm_peers_list.o ipa_rm_resource.o ipa_rm_inactivity_timer.o \
 	ipa_v3/ipa.o \

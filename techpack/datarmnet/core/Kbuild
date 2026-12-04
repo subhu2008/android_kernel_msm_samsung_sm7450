@@ -1,3 +1,6 @@
+TECHPACK_TRACE_DIR := $(if $(filter /%,$(src)),$(src),$(abspath $(srctree)/$(src)))
+ccflags-y += -DTRACE_INCLUDE_PATH=$(TECHPACK_TRACE_DIR)
+
 ifneq (, $(filter y, $(CONFIG_ARCH_LAHAINA) $(CONFIG_ARCH_WAIPIO) $(CONFIG_ARCH_PARROT)))
 ccflags-y	+= -DRMNET_LA_PLATFORM
 endif
