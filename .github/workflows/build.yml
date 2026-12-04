@@ -126,6 +126,21 @@ jobs:
           key: m55xq-${{ steps.clang.outputs.dir }}
           max-size: 2G
 
+      - name: Set up swap
+        run: |
+          set -euxo pipefail
+          sudo rm -f /swapfile
+          if ! sudo fallocate -l 24G /swapfile; then
+            sudo rm -f /swapfile
+            sudo dd if=/dev/zero of=/swapfile bs=1M count=24576 status=progress
+          fi
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo sysctl vm.swappiness=10
+          swapon --show
+          free -h
+
       - name: Configure kernel
         run: |
           set -euxo pipefail
