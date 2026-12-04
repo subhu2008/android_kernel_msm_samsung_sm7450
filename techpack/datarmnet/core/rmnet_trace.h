@@ -8,12 +8,12 @@
 #undef TRACE_INCLUDE_PATH
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5,5,0)
 #ifdef CONFIG_ARCH_SDXNIGHTJAR
-#define TRACE_INCLUDE_PATH ../../../../samsung/sm7450-modules/qcom/opensource/datarmnet/core
+#define TRACE_INCLUDE_PATH ../../techpack/datarmnet/core
 #else
-#define TRACE_INCLUDE_PATH ../../../../samsung/sm7450-modules/qcom/opensource/datarmnet/core
+#define TRACE_INCLUDE_PATH ../../techpack/datarmnet/core
 #endif /* endif LINUX_VERSION_CODE < KERNEL_VERSION(5,5,0) */
 #else
-#define TRACE_INCLUDE_PATH ../../../../samsung/sm7450-modules/qcom/opensource/datarmnet/core
+#define TRACE_INCLUDE_PATH ../../techpack/datarmnet/core
 #endif
 #define TRACE_INCLUDE_FILE rmnet_trace
 

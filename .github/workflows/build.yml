@@ -56,6 +56,7 @@ jobs:
           import json
           import re
           import sys
+          import time
           import urllib.parse
           import urllib.request
 
@@ -63,10 +64,19 @@ jobs:
                   'host/linux-x86')
 
           def get_json(url):
-              with urllib.request.urlopen(url) as response:
-                  raw = response.read().decode()
-              # Gitiles prefixes the JSON with an anti-XSSI line.
-              return json.loads(raw[raw.find('{'):])
+              last_error = None
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as response:
+                          raw = response.read().decode()
+                      # Gitiles prefixes the JSON with an anti-XSSI line.
+                      return json.loads(raw[raw.find('{'):])
+                  except Exception as exc:
+                      last_error = exc
+                      print(f'retry {attempt + 1} for {url}: {exc}',
+                            file=sys.stderr)
+                      time.sleep(2 * (attempt + 1))
+              raise last_error
 
           refs = get_json(base + '/+refs?format=JSON')
           branches = [ref[len('refs/heads/'):] for ref in refs
