@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+menu "Qualcomm techpack modules"
+
+config TECHPACK_AUDIO
+	tristate "Qualcomm audio kernel modules"
+	help
+	  Build the Qualcomm audio kernel modules.
+
+config TECHPACK_CAMERA
+	tristate "Qualcomm camera kernel module"
+	depends on TECHPACK_MMRM
+	help
+	  Build the Qualcomm Spectra camera driver as a module.
+
+config TECHPACK_CVP
+	tristate "Qualcomm CVP kernel module"
+	depends on TECHPACK_MMRM
+	help
+	  Build the Qualcomm computer vision processor driver as a module.
+
+config TECHPACK_DATAIPA
+	tristate "Qualcomm IPA kernel modules"
+	depends on IPA3
+	help
+	  Build the Qualcomm IPA and GSI drivers as modules.
+
+config TECHPACK_DATARMNET
+	tristate "Qualcomm RMNET core kernel modules"
+	depends on TECHPACK_DATAIPA
+	help
+	  Build the Qualcomm RMNET core drivers as modules.
+
+config TECHPACK_DATARMNET_EXT
+	tristate "Qualcomm RMNET extended kernel modules"
+	depends on TECHPACK_DATARMNET
+	help
+	  Build the Qualcomm RMNET extension drivers as modules.
+
+config TECHPACK_DISPLAY
+	tristate "Qualcomm display kernel module"
+	depends on TECHPACK_MMRM
+	help
+	  Build the Qualcomm display driver as a module.
+
+config TECHPACK_EVA
+	tristate "Qualcomm EVA kernel module"
+	depends on TECHPACK_MMRM
+	help
+	  Build the Qualcomm EVA driver as a module.
+
+config TECHPACK_MMRM
+	tristate "Qualcomm MMRM kernel module"
+	help
+	  Build the Qualcomm multimedia resource manager as a module.
+
+config TECHPACK_VIDEO
+	tristate "Qualcomm video kernel module"
+	depends on TECHPACK_MMRM
+	help
+	  Build the Qualcomm video driver as a module.
+
+config QCA_CLD_WLAN
+	tristate "Qualcomm Atheros CLD WLAN module"
+	depends on CFG80211
+	help
+	  Build the qcacld-3.0 WLAN driver as a module.
+
+endmenu

@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
+KERNEL_ROOT ?= $(srctree)
+KERNEL_SRC ?= $(srctree)
+
 KDIR := $(TOP)/kernel_platform/common
 
 ifeq ($(CONFIG_ARCH_WAIPIO), y)
@@ -89,8 +92,10 @@ ifeq ($(call cc-option-yn, -Wmaybe-uninitialized),y)
 EXTRA_CFLAGS += -Wmaybe-uninitialized
 endif
 
+ifneq ($(OUT),)
 KBUILD_EXTRA_SYMBOLS +=$(OUT)/obj/vendor/qcom/opensource/display-drivers/hdcp/Module.symvers
 KBUILD_EXTRA_SYMBOLS +=$(OUT)/obj/vendor/qcom/opensource/display-drivers/msm/Module.symvers
+endif
 
 ifeq ($(call cc-option-yn, -Wheader-guard),y)
 EXTRA_CFLAGS += -Wheader-guard

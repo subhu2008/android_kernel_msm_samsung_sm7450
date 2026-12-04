@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+RMNET_CORE_INC_DIR := $(srctree)/techpack/datarmnet/core
+export RMNET_CORE_INC_DIR
+
+obj-$(CONFIG_TECHPACK_DATARMNET_EXT) += shs/
+obj-$(CONFIG_TECHPACK_DATARMNET_EXT) += sch/
+obj-$(CONFIG_TECHPACK_DATARMNET_EXT) += perf/
+obj-$(CONFIG_TECHPACK_DATARMNET_EXT) += perf_tether/
+obj-$(CONFIG_TECHPACK_DATARMNET_EXT) += offload/
+obj-$(CONFIG_TECHPACK_DATARMNET_EXT) += aps/
+obj-$(CONFIG_TECHPACK_DATARMNET_EXT) += wlan/

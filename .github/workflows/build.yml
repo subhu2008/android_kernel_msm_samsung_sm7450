@@ -1,0 +1,149 @@
+name: Build m55xq kernel and modules
+
+on:
+  push:
+    branches:
+      - m55xq-android12-5.10-modules
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      ARCH: arm64
+      LLVM: 1
+      LLVM_IAS: 1
+      CROSS_COMPILE: aarch64-linux-gnu-
+      CROSS_COMPILE_COMPAT: arm-linux-gnueabi-
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: file_stat_matches,time_macros
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup
+          sudo apt-get clean
+          sudo docker image prune -af || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates ccache cpio curl \
+            flex g++ gcc git kmod libelf-dev libncurses-dev libssl-dev \
+            lz4 python3 rsync xz-utils zlib1g-dev zstd
+
+      - name: Fetch latest AOSP clang
+        id: clang
+        run: |
+          set -euo pipefail
+          listing="$RUNNER_TEMP/clang-list.json"
+          curl -fsSL 'https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+/refs/heads/main/?format=JSON' -o "$listing"
+          clang_dir=$(python3 - "$listing" <<'PY'
+          import json
+          import re
+          import sys
+
+          raw = open(sys.argv[1]).read()
+          raw = raw[raw.find('{'):]
+          entries = json.loads(raw)['entries']
+          names = [e['name'] for e in entries
+                   if re.fullmatch(r'clang-r[0-9]+', e['name'])]
+          if not names:
+              raise SystemExit('no clang-r* directory found')
+          print(max(names, key=lambda n: int(n.split('-r', 1)[1])))
+          PY
+          )
+          echo "Using $clang_dir"
+          echo "dir=$clang_dir" >> "$GITHUB_OUTPUT"
+
+          mkdir -p "$RUNNER_TOOL_CACHE/clang"
+          curl -fsSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/${clang_dir}.tar.gz" -o "$RUNNER_TEMP/clang.tar.gz"
+          tar -xzf "$RUNNER_TEMP/clang.tar.gz" -C "$RUNNER_TOOL_CACHE/clang"
+          "$RUNNER_TOOL_CACHE/clang/bin/clang" --version
+          echo "$RUNNER_TOOL_CACHE/clang/bin" >> "$GITHUB_PATH"
+
+      - name: Show toolchain
+        run: |
+          clang --version
+          ld.lld --version
+
+      - name: Enable ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: m55xq-${{ steps.clang.outputs.dir }}
+          max-size: 2G
+
+      - name: Configure kernel
+        run: |
+          set -euxo pipefail
+          make -j"$(nproc)" ARCH=arm64 O=out LLVM=1 LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- gki_defconfig
+          scripts/kconfig/merge_config.sh -m -O out out/.config \
+            arch/arm64/configs/vendor/x55_GKI.config
+          make -j"$(nproc)" ARCH=arm64 O=out LLVM=1 LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          for opt in \
+            CONFIG_TECHPACK_MMRM CONFIG_TECHPACK_AUDIO CONFIG_TECHPACK_DATAIPA \
+            CONFIG_TECHPACK_DATARMNET CONFIG_TECHPACK_DATARMNET_EXT \
+            CONFIG_QCA_CLD_WLAN CONFIG_TECHPACK_CAMERA CONFIG_TECHPACK_DISPLAY \
+            CONFIG_TECHPACK_VIDEO CONFIG_TECHPACK_EVA CONFIG_TECHPACK_CVP; do
+            grep -q "^${opt}=m$" out/.config || {
+              echo "missing or not modular: ${opt}"
+              exit 1
+            }
+          done
+
+      - name: Build Image and modules
+        run: |
+          set -euxo pipefail
+          make -j"$(nproc)" ARCH=arm64 O=out LLVM=1 LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_COMPAT=arm-linux-gnueabi- \
+            CC="ccache clang" HOSTCC="ccache clang" HOSTCXX="ccache clang++" \
+            Image modules 2>&1 | tee build.log
+
+      - name: Verify build outputs
+        run: |
+          set -euxo pipefail
+          test -s out/arch/arm64/boot/Image
+          test -s out/vmlinux
+          test -s out/System.map
+          test -s out/modules.order
+
+          find out -name '*.ko' -printf '%P\n' | sort > all-modules.txt
+          test -s all-modules.txt
+          echo "built $(wc -l < all-modules.txt) modules"
+
+          find out/techpack -name '*.ko' -printf '%P\n' | sort | tee techpack-modules.txt
+          test -s techpack-modules.txt
+
+      - name: Upload build outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m55xq-build-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            out/.config
+            out/arch/arm64/boot/Image
+            out/System.map
+            build.log
+            all-modules.txt
+            techpack-modules.txt

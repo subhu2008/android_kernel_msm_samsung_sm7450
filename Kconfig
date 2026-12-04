@@ -34,3 +34,4 @@ source "Documentation/Kconfig"
 source "kernel/sched/walt/Kconfig"
 
 source "samsung/Kconfig"
+source "techpack/Kconfig"

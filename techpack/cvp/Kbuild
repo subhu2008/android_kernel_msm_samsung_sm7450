@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
+CVP_ROOT := $(srctree)/techpack/cvp
+export CVP_ROOT
+
 CONFIG_BUILD_VENDORSI := true
 
 # auto-detect subdirs

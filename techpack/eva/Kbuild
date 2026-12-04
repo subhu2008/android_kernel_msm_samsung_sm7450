@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
+EVA_ROOT := $(srctree)/techpack/eva
+export EVA_ROOT
+
 CONFIG_BUILD_VENDORSI := true
 
 # auto-detect subdirs
